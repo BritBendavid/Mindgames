@@ -6,9 +6,6 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-// Allow history.js to use the existing Supabase connection.
-//window.trainerDb = supabaseClient;
-
 let authMode = "login";
 let isLoggedIn = false;
 
