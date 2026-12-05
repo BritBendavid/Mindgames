@@ -6,287 +6,632 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+// Share the existing connection with history.js.
+window.trainerDb = supabaseClient;
+
 let authMode = "login";
 let isLoggedIn = false;
+
+
+// ========================================
+// AUTHENTICATION MODAL
+// ========================================
 
 function injectAuthModal() {
   if (document.getElementById("signinModal")) return;
 
   const modalHtml = `
-    <div id="signinModal" class="modal" aria-hidden="true">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-label="Sign in">
+    <div
+      id="signinModal"
+      class="modal"
+      aria-hidden="true"
+      style="display:none"
+    >
+      <div
+        class="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="authTitle"
+      >
+
         <div class="modal-top">
+
           <h2 id="authTitle">Sign In</h2>
-          <button class="close" type="button" id="closeSignInBtn" aria-label="Close">×</button>
+
+          <button
+            class="close"
+            type="button"
+            id="closeSignInBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+
         </div>
 
-        <input id="authUsername" type="text" placeholder="Email or Username" class="signin-input" autocomplete="username">
-        <input id="authPassword" type="password" placeholder="Password" class="signin-input" autocomplete="current-password">
+        <input
+          id="authUsername"
+          type="email"
+          placeholder="Email"
+          aria-label="Email"
+          class="signin-input"
+          autocomplete="username"
+          autocapitalize="none"
+        >
+
+        <input
+          id="authPassword"
+          type="password"
+          placeholder="Password"
+          aria-label="Password"
+          class="signin-input"
+          autocomplete="current-password"
+        >
 
         <label class="show-password-row">
-          <input type="checkbox" id="showPasswordToggle">
+
+          <input
+            type="checkbox"
+            id="showPasswordToggle"
+          >
+
           <span>Show password</span>
+
         </label>
 
-        <div id="authError" class="auth-error"></div>
+        <div
+          id="authError"
+          class="auth-error"
+          role="status"
+        ></div>
 
-        <button class="signin-btn" id="authSubmitBtn" type="button">Sign In</button>
+        <button
+          class="signin-btn"
+          id="authSubmitBtn"
+          type="button"
+        >
+          Sign In
+        </button>
 
-        <button class="link-btn" id="toggleAuthModeBtn" type="button">
+        <button
+          class="link-btn"
+          id="toggleAuthModeBtn"
+          type="button"
+        >
           Don’t have an account? Create one
         </button>
+
       </div>
     </div>
   `;
 
-  document.body.insertAdjacentHTML("beforeend", modalHtml);
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    modalHtml
+  );
 }
 
-function getDisplayName(user) {
-  return user?.user_metadata?.username || user?.email || "Sign In";
-}
 
-function clearAuthError() {
-  const el = document.getElementById("authError");
-  if (!el) return;
-  el.style.display = "none";
-  el.textContent = "";
-  el.style.borderColor = "rgba(255,180,180,.35)";
-  el.style.background = "rgba(255,180,180,.10)";
-  el.style.color = "rgba(255,220,220,.95)";
-}
+// ========================================
+// ACCOUNT DISPLAY
+// ========================================
 
-function showAuthError(msg, success = false) {
-  const el = document.getElementById("authError");
-  if (!el) return;
+function closeAccountDropdown() {
+  const dropdown = document.getElementById(
+    "accountDropdown"
+  );
 
-  el.textContent = msg;
-  el.style.display = "block";
-
-  if (success) {
-    el.style.borderColor = "rgba(140,255,180,.35)";
-    el.style.background = "rgba(140,255,180,.10)";
-    el.style.color = "rgba(220,255,230,.95)";
-  } else {
-    el.style.borderColor = "rgba(255,180,180,.35)";
-    el.style.background = "rgba(255,180,180,.10)";
-    el.style.color = "rgba(255,220,220,.95)";
+  if (dropdown) {
+    dropdown.classList.remove("open");
   }
 }
 
-function openSignIn(e) {
-  if (e) e.preventDefault();
+function updateAccount(user) {
+  isLoggedIn = Boolean(user);
 
-  const modal = document.getElementById("signinModal");
-  if (!modal) return;
+  const link = document.getElementById(
+    "signInLink"
+  );
 
-  modal.style.display = "block";
-  modal.setAttribute("aria-hidden", "false");
+  if (link) {
+    link.textContent =
+      user?.user_metadata?.username ||
+      user?.email ||
+      "Sign In";
+  }
 
-  clearAuthError();
-  syncAuthUI();
-
-  const input = document.getElementById("authUsername");
-  if (input) input.focus();
+  if (!user) {
+    closeAccountDropdown();
+  }
 }
 
-function closeSignIn() {
-  const modal = document.getElementById("signinModal");
-  if (!modal) return;
 
-  modal.style.display = "none";
-  modal.setAttribute("aria-hidden", "true");
+// ========================================
+// ERROR AND SUCCESS MESSAGES
+// ========================================
 
-  const toggle = document.getElementById("showPasswordToggle");
-  const pass = document.getElementById("authPassword");
+function showAuthError(message, success = false) {
+  const box = document.getElementById("authError");
 
-  if (toggle) toggle.checked = false;
-  if (pass) pass.type = "password";
+  if (!box) return;
+
+  box.textContent = message;
+
+  box.style.display = message
+    ? "block"
+    : "none";
+
+  if (success) {
+    box.style.color = "#095540";
+    box.style.background = "#e9f4ef";
+    box.style.borderColor = "#9acaba";
+  } else {
+    box.style.color = "#922828";
+    box.style.background = "#fff0ef";
+    box.style.borderColor = "#edb5b5";
+  }
 }
+
+function clearAuthError() {
+  showAuthError("");
+}
+
+
+// ========================================
+// SIGN-IN AND SIGN-UP INTERFACE
+// ========================================
 
 function syncAuthUI() {
-  const title = document.getElementById("authTitle");
-  const btn = document.getElementById("authSubmitBtn");
-  const toggleBtn = document.getElementById("toggleAuthModeBtn");
-  const pass = document.getElementById("authPassword");
+  const title = document.getElementById(
+    "authTitle"
+  );
 
-  if (!title || !btn || !toggleBtn || !pass) return;
+  const btn = document.getElementById(
+    "authSubmitBtn"
+  );
+
+  const toggleBtn = document.getElementById(
+    "toggleAuthModeBtn"
+  );
+
+  const pass = document.getElementById(
+    "authPassword"
+  );
+
+  if (!title || !btn || !toggleBtn || !pass) {
+    return;
+  }
 
   if (authMode === "login") {
     title.textContent = "Sign In";
+
     btn.textContent = "Sign In";
-    toggleBtn.textContent = "Don’t have an account? Create one";
+
+    toggleBtn.textContent =
+      "Don’t have an account? Create one";
+
     pass.autocomplete = "current-password";
+
   } else {
     title.textContent = "Create Account";
+
     btn.textContent = "Create Account";
-    toggleBtn.textContent = "Already have an account? Sign in";
+
+    toggleBtn.textContent =
+      "Already have an account? Sign in";
+
     pass.autocomplete = "new-password";
   }
 }
 
-function closeAccountDropdown() {
-  const dropdown = document.getElementById("accountDropdown");
-  if (dropdown) dropdown.classList.remove("open");
+
+// ========================================
+// OPEN SIGN-IN MODAL
+// ========================================
+
+function openSignIn(event) {
+  if (event) {
+    event.preventDefault();
+  }
+
+  const modal = document.getElementById(
+    "signinModal"
+  );
+
+  if (!modal) return;
+
+  modal.style.display = "block";
+
+  modal.setAttribute("aria-hidden", "false");
+
+  clearAuthError();
+
+  syncAuthUI();
+
+  const input = document.getElementById(
+    "authUsername"
+  );
+
+  if (input) {
+    input.focus();
+  }
 }
 
-function handleAccountClick(e) {
-  e.preventDefault();
+
+// ========================================
+// CLOSE SIGN-IN MODAL
+// ========================================
+
+function closeSignIn() {
+  const modal = document.getElementById(
+    "signinModal"
+  );
+
+  if (!modal) return;
+
+  modal.style.display = "none";
+
+  modal.setAttribute("aria-hidden", "true");
+
+  const toggle = document.getElementById(
+    "showPasswordToggle"
+  );
+
+  const pass = document.getElementById(
+    "authPassword"
+  );
+
+  if (toggle) {
+    toggle.checked = false;
+  }
+
+  if (pass) {
+    pass.type = "password";
+    pass.value = "";
+  }
+}
+
+
+// ========================================
+// ACCOUNT DROPDOWN
+// ========================================
+
+function handleAccountClick(event) {
+  event.preventDefault();
 
   if (!isLoggedIn) {
     openSignIn();
     return;
   }
 
-  const dropdown = document.getElementById("accountDropdown");
-  if (dropdown) dropdown.classList.toggle("open");
+  const dropdown = document.getElementById(
+    "accountDropdown"
+  );
+
+  if (dropdown) {
+    dropdown.classList.toggle("open");
+  }
 }
+
+
+// ========================================
+// MY STATS
+// ========================================
 
 function goToStats() {
   window.location.href = "my-stats.html";
 }
 
+
+// ========================================
+// LOG OUT
+// ========================================
+
 async function logOut() {
   try {
-    await supabaseClient.auth.signOut();
-  } catch (err) {
-    console.error(err);
+    const { error } =
+      await supabaseClient.auth.signOut();
+
+    if (error) {
+      throw error;
+    }
+
+    updateAccount(null);
+
+    closeAccountDropdown();
+
+  } catch (error) {
+    console.error("Sign out failed:", error);
+
+    window.alert(
+      "Sign out failed. " + error.message
+    );
   }
-
-  isLoggedIn = false;
-
-  const link = document.getElementById("signInLink");
-  if (link) link.textContent = "Sign In";
-
-  closeAccountDropdown();
 }
 
+
+// ========================================
+// SIGN IN OR CREATE ACCOUNT
+// ========================================
+
 async function authSubmit() {
-  clearAuthError();
+  const submit = document.getElementById(
+    "authSubmitBtn"
+  );
 
-  const usernameOrEmail = document.getElementById("authUsername")?.value.trim() || "";
-  const password = document.getElementById("authPassword")?.value || "";
-  const btn = document.getElementById("authSubmitBtn");
+  const toggle = document.getElementById(
+    "toggleAuthModeBtn"
+  );
 
-  if (!usernameOrEmail || !password) {
-    showAuthError("Please enter an email and password.");
+  // Prevent duplicate authentication requests.
+
+  if (submit.disabled) return;
+
+  const email = document.getElementById(
+    "authUsername"
+  ).value.trim();
+
+  const password = document.getElementById(
+    "authPassword"
+  ).value;
+
+  if (!email || !password) {
+    showAuthError(
+      "Please enter an email and password."
+    );
+
     return;
   }
 
-  if (btn) btn.disabled = true;
+  clearAuthError();
+
+  submit.disabled = true;
+
+  toggle.disabled = true;
 
   try {
-    let resp;
+    let response;
 
     if (authMode === "login") {
-      resp = await supabaseClient.auth.signInWithPassword({
-        email: usernameOrEmail,
-        password
-      });
 
-      if (resp.error) {
-        showAuthError(resp.error.message);
-        return;
-      }
+      response =
+        await supabaseClient.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
 
-      const me = await supabaseClient.auth.getUser();
-      if (me.data?.user) {
-        isLoggedIn = true;
-        const link = document.getElementById("signInLink");
-        if (link) link.textContent = getDisplayName(me.data.user);
-      }
+    } else {
+
+      response =
+        await supabaseClient.auth.signUp({
+          email: email,
+          password: password
+        });
+
+    }
+
+    if (response.error) {
+      throw response.error;
+    }
+
+    const session = response.data?.session;
+
+    // Use the session returned directly by Supabase.
+
+    if (session) {
+      updateAccount(session.user);
 
       closeSignIn();
+
       closeAccountDropdown();
+
+      return;
+    }
+
+    // Handle accounts requiring email confirmation.
+
+    if (authMode === "signup") {
+      showAuthError(
+        "Account created. Check your email for a confirmation link.",
+        true
+      );
+
+      return;
+    }
+
+    showAuthError(
+      "Sign-in returned no session. Please try again."
+    );
+
+  } catch (error) {
+    const message =
+      error?.message ||
+      "Authentication request failed.";
+
+    // Identify connection-related errors.
+
+    if (
+      /load failed|failed to fetch|networkerror/i.test(
+        message
+      )
+    ) {
+      const hostname =
+        new URL(SUPABASE_URL).hostname;
+
+      const action = authMode === "login"
+        ? "sign-in"
+        : "sign-up";
+
+      showAuthError(
+        "Could not reach " +
+        hostname +
+        " during " +
+        action +
+        ". " +
+        message
+      );
+
     } else {
-      resp = await supabaseClient.auth.signUp({
-        email: usernameOrEmail,
-        password
-      });
-
-      if (resp.error) {
-        showAuthError(resp.error.message);
-        return;
-      }
-
-      showAuthError("Account created. Check your email for a confirmation link.", true);
+      showAuthError(message);
     }
-  } catch (err) {
-    showAuthError(err?.message || "Authentication request failed.");
+
   } finally {
-    if (btn) btn.disabled = false;
+    submit.disabled = false;
+
+    toggle.disabled = false;
   }
 }
 
-async function restoreUser() {
-  try {
-    const me = await supabaseClient.auth.getUser();
-    if (me.data?.user) {
-      isLoggedIn = true;
-      const link = document.getElementById("signInLink");
-      if (link) link.textContent = getDisplayName(me.data.user);
-    }
-  } catch (err) {
-    console.error(err);
-  }
-}
+
+// ========================================
+// INITIALIZE AUTHENTICATION INTERFACE
+// ========================================
 
 function initAuthUI() {
+  const signInLink = document.getElementById(
+    "signInLink"
+  );
+
+  // Pages without a sign-in button can still
+  // access Supabase through window.trainerDb.
+
+  if (!signInLink) return;
+
   injectAuthModal();
 
-  const signInLink = document.getElementById("signInLink");
-  const closeBtn = document.getElementById("closeSignInBtn");
-  const toggleModeBtn = document.getElementById("toggleAuthModeBtn");
-  const submitBtn = document.getElementById("authSubmitBtn");
-  const showPasswordToggle = document.getElementById("showPasswordToggle");
-  const authPassword = document.getElementById("authPassword");
+  const closeBtn = document.getElementById(
+    "closeSignInBtn"
+  );
 
-  if (signInLink) {
-    signInLink.addEventListener("click", handleAccountClick);
-  }
+  const toggleModeBtn = document.getElementById(
+    "toggleAuthModeBtn"
+  );
+
+  const submitBtn = document.getElementById(
+    "authSubmitBtn"
+  );
+
+  const showPasswordToggle = document.getElementById(
+    "showPasswordToggle"
+  );
+
+  const authPassword = document.getElementById(
+    "authPassword"
+  );
+
+
+  // Sign-in link.
+
+  signInLink.addEventListener(
+    "click",
+    handleAccountClick
+  );
+
+
+  // Close modal.
 
   if (closeBtn) {
-    closeBtn.addEventListener("click", closeSignIn);
+    closeBtn.addEventListener(
+      "click",
+      closeSignIn
+    );
   }
+
+
+  // Toggle between login and registration.
 
   if (toggleModeBtn) {
     toggleModeBtn.addEventListener("click", () => {
-      authMode = authMode === "login" ? "signup" : "login";
+      authMode = authMode === "login"
+        ? "signup"
+        : "login";
+
       clearAuthError();
+
       syncAuthUI();
     });
   }
 
+
+  // Submit authentication.
+
   if (submitBtn) {
-    submitBtn.addEventListener("click", authSubmit);
+    submitBtn.addEventListener(
+      "click",
+      authSubmit
+    );
   }
+
+
+  // Show or hide password.
 
   if (showPasswordToggle && authPassword) {
-    showPasswordToggle.addEventListener("change", () => {
-      authPassword.type = showPasswordToggle.checked ? "text" : "password";
-    });
+    showPasswordToggle.addEventListener(
+      "change",
+      () => {
+        authPassword.type =
+          showPasswordToggle.checked
+            ? "text"
+            : "password";
+      }
+    );
   }
 
-  ["authUsername", "authPassword"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
 
-    el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") authSubmit();
+  // Allow Enter to submit.
+
+  ["authUsername", "authPassword"].forEach(id => {
+    const element = document.getElementById(id);
+
+    if (!element) return;
+
+    element.addEventListener("keydown", event => {
+      if (
+        event.key === "Enter" &&
+        !event.isComposing
+      ) {
+        event.preventDefault();
+
+        authSubmit();
+      }
     });
   });
 
-  document.querySelectorAll("[data-account-action='stats']").forEach((btn) => {
-    btn.addEventListener("click", goToStats);
+
+  // My Stats buttons.
+
+  document.querySelectorAll(
+    "[data-account-action='stats']"
+  ).forEach(button => {
+    button.addEventListener(
+      "click",
+      goToStats
+    );
   });
 
-  document.querySelectorAll("[data-account-action='logout']").forEach((btn) => {
-    btn.addEventListener("click", logOut);
+
+  // Logout buttons.
+
+  document.querySelectorAll(
+    "[data-account-action='logout']"
+  ).forEach(button => {
+    button.addEventListener(
+      "click",
+      logOut
+    );
   });
 
-  window.addEventListener("click", (event) => {
-    const modal = document.getElementById("signinModal");
-    const wrap = document.querySelector(".account-menu-wrap");
+
+  // Close the modal or dropdown when clicking outside.
+
+  window.addEventListener("click", event => {
+    const modal = document.getElementById(
+      "signinModal"
+    );
+
+    const wrap = document.querySelector(
+      ".account-menu-wrap"
+    );
 
     if (event.target === modal) {
       closeSignIn();
@@ -297,8 +642,33 @@ function initAuthUI() {
     }
   });
 
+
+  // Initialize the modal.
+
   syncAuthUI();
-  restoreUser();
+
+
+  // Restore existing authentication and listen
+  // for subsequent login and logout events.
+
+  supabaseClient.auth.onAuthStateChange(
+    (event, session) => {
+      updateAccount(session?.user);
+    }
+  );
 }
 
-document.addEventListener("DOMContentLoaded", initAuthUI);
+
+// ========================================
+// START
+// ========================================
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initAuthUI,
+    { once: true }
+  );
+} else {
+  initAuthUI();
+}
