@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
   <title>Multiplication Trainer</title>
+
   <link rel="stylesheet" href="auth-ui.css">
 
   <style>
@@ -14,6 +17,9 @@
       --line: #d3dfdc;
       --teal: #096457;
       --wash: #e9f4ef;
+      --background: #f4f6f3;
+      --good: #096457;
+      --bad: #b83c3c;
     }
 
     * {
@@ -22,7 +28,7 @@
 
     body {
       margin: 0;
-      background: #f4f6f3;
+      background: var(--background);
       color: var(--ink);
       font: 16px/1.5 "Inter", system-ui, sans-serif;
     }
@@ -41,13 +47,21 @@
       border-bottom: 1px solid var(--line);
     }
 
-    .top a {
+    .top a,
+    .stats-link {
       color: var(--teal);
       font-weight: 650;
+      text-decoration: none;
+    }
+
+    .top a:hover,
+    .stats-link:hover {
+      text-decoration: underline;
     }
 
     h1,
     h2,
+    h3,
     p {
       margin: 0;
     }
@@ -61,6 +75,11 @@
     h2 {
       font-size: 1.25rem;
       margin-bottom: 14px;
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
     }
 
     .card {
@@ -114,6 +133,9 @@
     .shell button {
       cursor: pointer;
       font-weight: 650;
+      transition:
+        background .15s ease,
+        border-color .15s ease;
     }
 
     .shell button:hover:enabled {
@@ -151,12 +173,20 @@
       border-radius: 10px;
       border: 1px solid var(--line);
       font-weight: 700;
+      transition:
+        background .15s ease,
+        border-color .15s ease;
+    }
+
+    .choice:hover span {
+      background: #f6faf8;
     }
 
     .choice small {
       display: block;
       color: var(--muted);
       font-weight: 400;
+      margin-top: 4px;
     }
 
     .choice input:checked + span {
@@ -183,10 +213,26 @@
     }
 
     .note,
-    #status {
+    #status,
+    #saved {
       color: var(--muted);
       font-size: .9rem;
       margin: 12px 0;
+    }
+
+    #status {
+      min-height: 24px;
+      text-align: center;
+    }
+
+    #status.good {
+      color: var(--good);
+      font-weight: 650;
+    }
+
+    #status.bad {
+      color: var(--bad);
+      font-weight: 650;
     }
 
     #custom {
@@ -209,6 +255,8 @@
       display: block;
       text-align: center;
       color: var(--muted);
+      font-size: 18px;
+      font-weight: 500;
     }
 
     #answerForm {
@@ -219,6 +267,14 @@
     #answer {
       width: min(12em, 100%);
       min-width: 0;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    #answer:focus {
+      border-color: var(--teal);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(9, 100, 87, .12);
     }
 
     .metrics {
@@ -247,7 +303,7 @@
     th,
     td {
       text-align: right;
-      padding: 7px 4px;
+      padding: 10px 8px;
       border-bottom: 1px solid var(--line);
     }
 
@@ -258,6 +314,7 @@
 
     th {
       color: var(--muted);
+      font-weight: 650;
     }
 
     summary {
@@ -267,6 +324,7 @@
 
     #bins tr {
       cursor: pointer;
+      transition: background .15s ease;
     }
 
     #bins tr:hover,
@@ -283,16 +341,37 @@
       background: transparent;
       color: var(--teal);
       text-align: left;
-      padding: 8px 10px;
-      min-height: 44px;
+      padding: 6px 10px;
+      min-height: 38px;
+    }
+
+    #bins td:last-child {
+      font-weight: 650;
     }
 
     #intervalDetails {
-      margin-top: 24px;
+      margin-top: 26px;
     }
 
     #problemRows td {
-      padding: 10px 4px;
+      padding: 12px 8px;
+    }
+
+    #problemRows tr:hover {
+      background: var(--wash);
+    }
+
+    #results {
+      margin-top: 18px;
+    }
+
+    #results .row {
+      margin-top: 18px;
+      gap: 20px;
+    }
+
+    #saved.error {
+      color: var(--bad);
     }
 
     [hidden] {
@@ -312,26 +391,59 @@
       .top {
         min-height: 56px;
       }
+
+      .problem {
+        margin: 28px 0 12px;
+      }
+
+      #answer {
+        width: 100%;
+      }
+
+      #answerForm button {
+        flex: 1;
+      }
+
+      .metrics dd {
+        font-size: 1.1rem;
+      }
     }
   </style>
 </head>
 
 <body>
+
   <main class="shell">
+
+    <!-- NAVIGATION -->
+
     <nav class="top">
-      <a id="homeSiteBtn" href="/">Home</a>
+
+      <a id="homeSiteBtn" href="/">
+        Home
+      </a>
 
       <div class="account-menu-wrap">
-        <a id="signInLink" href="#" class="signin-link">Sign In</a>
 
-        <div id="accountDropdown" class="account-dropdown">
-          <button
-            type="button"
+        <a
+          id="signInLink"
+          href="#"
+          class="signin-link"
+        >
+          Sign In
+        </a>
+
+        <div
+          id="accountDropdown"
+          class="account-dropdown"
+        >
+
+          <a
             class="account-dropdown-item"
-            data-account-action="stats"
+            href="my-stats.html"
           >
             My Stats
-          </button>
+          </a>
 
           <button
             type="button"
@@ -340,32 +452,43 @@
           >
             Log Out
           </button>
+
         </div>
       </div>
+
     </nav>
 
     <h1>Multiplication Trainer</h1>
 
+    <!-- SESSION SETUP -->
+
     <form id="setup" class="card">
+
       <h2>Session setup</h2>
 
       <fieldset>
+
         <legend>Digits per factor</legend>
+
         <div class="choices" id="choices"></div>
+
       </fieldset>
 
       <div class="row">
+
         <label for="preset">Problems</label>
 
         <select id="preset">
-          <option>10</option>
-          <option selected>20</option>
-          <option>50</option>
-          <option>100</option>
+          <option value="10">10</option>
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
           <option value="custom">Custom…</option>
         </select>
 
-        <label for="custom" hidden>Custom count</label>
+        <label for="custom" hidden>
+          Custom count
+        </label>
 
         <input
           id="custom"
@@ -378,6 +501,7 @@
           disabled
           required
         >
+
       </div>
 
       <p class="note">
@@ -385,18 +509,43 @@
         You can skip a problem or retry an answer.
       </p>
 
-      <button type="submit" class="primary">Continue</button>
+      <div class="row split">
+
+        <button type="submit" class="primary">
+          Continue
+        </button>
+
+        <a href="my-stats.html" class="stats-link">
+          My Stats
+        </a>
+
+      </div>
+
     </form>
 
+    <!-- PRACTICE SESSION -->
+
     <section id="session" hidden>
+
       <div class="card">
+
         <div class="row split">
+
           <strong id="mode"></strong>
-          <button type="button" id="back">Back to setup</button>
+
+          <button type="button" id="back">
+            Back to setup
+          </button>
+
         </div>
 
         <div id="practice">
-          <div class="problem" aria-live="polite" id="problem">
+
+          <div
+            class="problem"
+            aria-live="polite"
+            id="problem"
+          >
             — × —
           </div>
 
@@ -409,54 +558,114 @@
           </output>
 
           <form class="row" id="answerForm">
+
             <input
               id="answer"
               aria-label="Your answer"
               placeholder="Your answer"
               inputmode="numeric"
               autocomplete="off"
+              enterkeyhint="done"
+              disabled
             >
 
-            <button type="submit" class="primary" id="check">
+            <button
+              type="submit"
+              class="primary"
+              id="check"
+              disabled
+            >
               Check
             </button>
 
-            <button type="button" id="skip">Skip</button>
+            <button
+              type="button"
+              id="skip"
+              disabled
+            >
+              Skip
+            </button>
+
           </form>
 
           <p id="status" role="status"></p>
 
           <div class="row">
-            <button type="button" class="primary" id="start">
+
+            <button
+              type="button"
+              class="primary"
+              id="start"
+            >
               Start
             </button>
 
-            <button type="button" id="pause">Pause</button>
-            <button type="button" id="reset">Reset</button>
+            <button
+              type="button"
+              id="pause"
+              disabled
+            >
+              Pause
+            </button>
+
+            <button type="button" id="reset">
+              Reset
+            </button>
+
           </div>
+
         </div>
+
+        <!-- SESSION RESULTS -->
 
         <div id="results" hidden>
+
           <h2>Session complete</h2>
 
-          <button type="button" class="primary" id="retry">
-            Retry same settings
-          </button>
+          <p id="saved" role="status"></p>
+
+          <div class="row">
+
+            <button
+              type="button"
+              class="primary"
+              id="retry"
+            >
+              Retry same settings
+            </button>
+
+            <a
+              href="my-stats.html"
+              class="stats-link"
+            >
+              View my stats
+            </a>
+
+          </div>
+
         </div>
+
       </div>
 
+      <!-- LIVE STATISTICS -->
+
       <section class="card">
+
         <h2>Session statistics</h2>
+
         <dl class="metrics" id="metrics"></dl>
+
       </section>
 
+      <!-- TIME INTERVAL BREAKDOWN -->
+
       <details id="breakdown" class="card">
+
         <summary>Time per correct answer</summary>
 
         <p class="note">
-          Select a time interval to view its problems.
-          Each solve appears in its smallest matching interval.
-          Paused time is excluded.
+          Select a time interval to view its problems
+          from fastest to slowest.
         </p>
 
         <p id="emptyIntervals" class="note">
@@ -464,6 +673,7 @@
         </p>
 
         <table id="intervalTable" hidden>
+
           <thead>
             <tr>
               <th scope="col">Time</th>
@@ -472,12 +682,17 @@
           </thead>
 
           <tbody id="bins"></tbody>
+
         </table>
 
+        <!-- INDIVIDUAL PROBLEMS -->
+
         <section id="intervalDetails" hidden>
-          <h2 id="intervalTitle"></h2>
+
+          <h3 id="intervalTitle"></h3>
 
           <table>
+
             <thead>
               <tr>
                 <th scope="col">Problem</th>
@@ -486,48 +701,100 @@
             </thead>
 
             <tbody id="problemRows"></tbody>
+
           </table>
+
         </section>
+
       </details>
+
     </section>
+
   </main>
 
   <script>
     (() => {
       const $ = id => document.getElementById(id);
 
-      // Exclusive upper limits, measured in seconds.
+      // ----------------------------------------
+      // TIME INTERVALS
+      // ----------------------------------------
+
       const limits = [
-        1, 5, 10, 15, 30, 45,
-        60, 120, 180, 240, 300, 600,
-        900, 1800, 3600, Infinity
+        1,
+        5,
+        10,
+        15,
+        30,
+        45,
+        60,
+        120,
+        180,
+        240,
+        300,
+        600,
+        900,
+        1800,
+        3600,
+        Infinity
       ];
 
-      const duration = ms => (ms / 1000).toFixed(2) + "s";
-
-      const cutoff = seconds => {
-        return seconds < 60 ? seconds + "s" : seconds / 60 + "m";
+      const duration = ms => {
+        return (ms / 1000).toFixed(2) + "s";
       };
 
-      const intervalLabel = index => {
+      const cutoff = seconds => {
+        return seconds < 60
+          ? seconds + "s"
+          : seconds / 60 + "m";
+      };
+
+      function intervalLabel(index) {
         if (limits[index] === Infinity) {
           return "≥ " + cutoff(limits[index - 1]);
         }
 
         return "< " + cutoff(limits[index]);
-      };
+      }
 
-      let phase, digits, goal, product;
-      let factorA, factorB;
-      let counts, solved, skipped, total, best, last;
-      let elapsed, started, frame;
+      // ----------------------------------------
+      // SESSION STATE
+      // ----------------------------------------
+
+      let phase = "ready";
+
+      let digits = 2;
+      let goal = 20;
+
+      let factorA = 0;
+      let factorB = 0;
+      let product = 0;
+
+      let solved = 0;
+      let skipped = 0;
+      let total = 0;
+      let best = Infinity;
+      let last = 0;
+
+      let counts = limits.map(() => 0);
+
+      let elapsed = 0;
+      let started = 0;
+      let frame = 0;
+
       let selectedInterval = null;
+
+      let sessionGeneration = 0;
 
       const solvedProblems = [];
 
-      // Build the difficulty choices.
+      // ----------------------------------------
+      // DIFFICULTY CHOICES
+      // ----------------------------------------
+
       for (let d = 1; d <= 4; d++) {
         const label = document.createElement("label");
+
         label.className = "choice";
 
         const min = 10 ** (d - 1);
@@ -540,6 +807,7 @@
             value="${d}"
             ${d === 2 ? "checked" : ""}
           >
+
           <span>
             ${d}-digit
             <small>${min}–${max}</small>
@@ -549,31 +817,58 @@
         $("choices").append(label);
       }
 
-      // Build interval rows once and show them as they receive solves.
+      // ----------------------------------------
+      // GENERAL STATUS
+      // ----------------------------------------
+
+      function setStatus(message, kind = "") {
+        $("status").textContent = message;
+        $("status").className = kind;
+      }
+
+      // ----------------------------------------
+      // INTERVAL TABLE
+      // ----------------------------------------
+
       const intervalRows = limits.map((limit, index) => {
         const row = $("bins").insertRow();
+
         const labelCell = row.insertCell();
         const countCell = row.insertCell();
+
         const button = document.createElement("button");
 
         row.hidden = true;
 
         button.type = "button";
+
         button.textContent = intervalLabel(index);
+
         button.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-controls", "intervalDetails");
+
+        button.setAttribute(
+          "aria-controls",
+          "intervalDetails"
+        );
 
         labelCell.append(button);
 
-        // The button supports keyboard activation.
-        // Clicking anywhere on the row also selects the interval.
         row.addEventListener("click", () => {
           selectedInterval = index;
+
           renderProblemDetails();
         });
 
-        return { row, button, countCell };
+        return {
+          row,
+          button,
+          countCell
+        };
       });
+
+      // ----------------------------------------
+      // SESSION STATISTICS
+      // ----------------------------------------
 
       const metricNames = [
         "Solved",
@@ -586,128 +881,235 @@
 
       const metrics = metricNames.map(name => {
         const group = document.createElement("div");
+
         const term = document.createElement("dt");
+
         const value = document.createElement("dd");
 
         term.textContent = name;
+
         group.append(term, value);
+
         $("metrics").append(group);
 
         return value;
       });
 
-      function renderProblemDetails() {
-        intervalRows.forEach(({ row, button }, index) => {
-          const selected = index === selectedInterval;
-
-          row.classList.toggle("selected", selected);
-          button.setAttribute("aria-pressed", String(selected));
-        });
-
-        $("problemRows").replaceChildren();
-        $("intervalDetails").hidden = selectedInterval === null;
-
-        if (selectedInterval === null) return;
-
-        $("intervalTitle").textContent =
-          "Problems in " + intervalLabel(selectedInterval);
-
-        for (const problem of [...solvedProblems].sort((a, b) => a.time - b.time)) {
-          if (problem.interval !== selectedInterval) continue;
-
-          const row = $("problemRows").insertRow();
-
-          row.insertCell().textContent =
-            problem.a + " × " + problem.b + " = " + problem.answer;
-
-          row.insertCell().textContent = duration(problem.time);
-        }
-      }
-
       function renderStats() {
         const values = [
           solved + " / " + goal,
+
           skipped,
+
           duration(total),
-          solved ? duration(total / solved) : "—",
-          solved ? duration(best) : "—",
-          solved ? duration(last) : "—"
+
+          solved
+            ? duration(total / solved)
+            : "—",
+
+          solved
+            ? duration(best)
+            : "—",
+
+          solved
+            ? duration(last)
+            : "—"
         ];
 
         metrics.forEach((element, index) => {
           element.textContent = values[index];
         });
 
-        intervalRows.forEach(({ row, countCell }, index) => {
-          row.hidden = counts[index] === 0;
-          countCell.textContent = counts[index];
-        });
+        intervalRows.forEach(
+          ({ row, countCell }, index) => {
+            row.hidden = counts[index] === 0;
+            countCell.textContent = counts[index];
+          }
+        );
 
         $("emptyIntervals").hidden = solved > 0;
+
         $("intervalTable").hidden = solved === 0;
 
         renderProblemDetails();
       }
 
+      // ----------------------------------------
+      // SELECTED INTERVAL DETAILS
+      // ----------------------------------------
+
+      function renderProblemDetails() {
+        intervalRows.forEach(
+          ({ row, button }, index) => {
+            const selected =
+              index === selectedInterval;
+
+            row.classList.toggle(
+              "selected",
+              selected
+            );
+
+            button.setAttribute(
+              "aria-pressed",
+              String(selected)
+            );
+          }
+        );
+
+        $("problemRows").replaceChildren();
+
+        $("intervalDetails").hidden =
+          selectedInterval === null;
+
+        if (selectedInterval === null) {
+          return;
+        }
+
+        $("intervalTitle").textContent =
+          "Problems in " +
+          intervalLabel(selectedInterval);
+
+        // Select the matching problems and sort
+        // them from fastest to slowest.
+
+        const sortedProblems = solvedProblems
+          .filter(problem => {
+            return problem.interval === selectedInterval;
+          })
+          .sort((a, b) => {
+            return a.time - b.time;
+          });
+
+        for (const problem of sortedProblems) {
+          const row = $("problemRows").insertRow();
+
+          const problemCell = row.insertCell();
+
+          const timeCell = row.insertCell();
+
+          problemCell.textContent =
+            problem.a + " × " +
+            problem.b + " = " +
+            problem.answer;
+
+          timeCell.textContent =
+            duration(problem.time);
+        }
+      }
+
+      // ----------------------------------------
+      // BUTTON CONTROLS
+      // ----------------------------------------
+
       function controls() {
         const playing = phase === "playing";
 
-        for (const id of ["answer", "check", "skip"]) {
-          $(id).disabled = !playing;
-        }
+        $("answer").disabled = !playing;
+
+        $("check").disabled = !playing;
+
+        $("skip").disabled = !playing;
 
         $("start").disabled = phase !== "ready";
-        $("pause").disabled = !playing && phase !== "paused";
-        $("pause").textContent = phase === "paused" ? "Resume" : "Pause";
-        $("results").hidden = phase !== "finished";
-        $("practice").hidden = phase === "finished";
+
+        $("pause").disabled =
+          !playing && phase !== "paused";
+
+        $("pause").textContent =
+          phase === "paused"
+            ? "Resume"
+            : "Pause";
+
+        $("results").hidden =
+          phase !== "finished";
+
+        $("practice").hidden =
+          phase === "finished";
       }
 
+      // ----------------------------------------
+      // TIMER
+      // ----------------------------------------
+
       function tick() {
+        const currentTime =
+          elapsed + performance.now() - started;
+
         $("timer").textContent =
-          duration(elapsed + performance.now() - started);
+          duration(currentTime);
 
         frame = requestAnimationFrame(tick);
+      }
+
+      function startClock() {
+        cancelAnimationFrame(frame);
+
+        started = performance.now();
+
+        tick();
       }
 
       function stopClock() {
         cancelAnimationFrame(frame);
 
         elapsed += performance.now() - started;
-        $("timer").textContent = duration(elapsed);
+
+        $("timer").textContent =
+          duration(elapsed);
       }
+
+      // ----------------------------------------
+      // GENERATE NEXT PROBLEM
+      // ----------------------------------------
 
       function nextProblem() {
         const min = 10 ** (digits - 1);
+
         const max = 10 ** digits - 1;
 
-        const randomFactor = () => {
-          return min + Math.floor(Math.random() * (max - min + 1));
-        };
+        function randomFactor() {
+          return min + Math.floor(
+            Math.random() * (max - min + 1)
+          );
+        }
 
         factorA = randomFactor();
+
         factorB = randomFactor();
+
         product = factorA * factorB;
 
-        $("problem").textContent = factorA + " × " + factorB;
+        $("problem").textContent =
+          factorA + " × " + factorB;
+
         $("answer").value = "";
 
         elapsed = 0;
+
         phase = "playing";
 
         controls();
+
         $("answer").focus();
 
-        started = performance.now();
-        tick();
+        startClock();
       }
+
+      // ----------------------------------------
+      // RESET SESSION
+      // ----------------------------------------
 
       function reset() {
         cancelAnimationFrame(frame);
 
+        sessionGeneration++;
+
         phase = "ready";
+
         counts = limits.map(() => 0);
+
         solvedProblems.length = 0;
+
         selectedInterval = null;
 
         solved = 0;
@@ -715,33 +1117,137 @@
         total = 0;
         last = 0;
         best = Infinity;
+
         elapsed = 0;
+        started = 0;
+
+        factorA = 0;
+        factorB = 0;
+        product = 0;
 
         $("problem").textContent = "— × —";
+
         $("timer").textContent = "0.00s";
+
         $("answer").value = "";
-        $("status").textContent = "Press Start to begin.";
+
+        $("saved").textContent = "";
+
+        $("saved").className = "";
+
         $("breakdown").open = false;
 
+        setStatus("Press Start to begin.");
+
         controls();
+
         renderStats();
       }
 
+      // ----------------------------------------
+      // SAVE COMPLETED SESSION
+      // ----------------------------------------
+
+      async function saveSession() {
+        const currentGeneration = sessionGeneration;
+
+        $("saved").textContent = "Saving session…";
+
+        $("saved").className = "";
+
+        try {
+          if (!window.mathHistory) {
+            throw new Error(
+              "The history.js file could not be loaded."
+            );
+          }
+
+          // Take a snapshot before saving so that
+          // restarting cannot change the saved data.
+
+          const problemsToSave =
+            solvedProblems.map(problem => ({
+              a: problem.a,
+              b: problem.b,
+              time: problem.time
+            }));
+
+          const message = await window.mathHistory.save(
+            digits,
+            skipped,
+            problemsToSave
+          );
+
+          if (currentGeneration === sessionGeneration) {
+            $("saved").textContent = message;
+          }
+
+        } catch (error) {
+          console.error(
+            "Session save failed:",
+            error
+          );
+
+          if (currentGeneration === sessionGeneration) {
+            $("saved").textContent =
+              "Save failed. " + error.message;
+
+            $("saved").className = "error";
+          }
+        }
+      }
+
+      // ----------------------------------------
+      // FINISH SESSION
+      // ----------------------------------------
+
+      function finishSession() {
+        cancelAnimationFrame(frame);
+
+        phase = "finished";
+
+        controls();
+
+        renderStats();
+
+        $("breakdown").open = true;
+
+        $("retry").focus();
+
+        saveSession();
+      }
+
+      // ----------------------------------------
+      // PROBLEM COUNT SELECTION
+      // ----------------------------------------
+
       $("preset").onchange = () => {
-        const custom = $("preset").value === "custom";
+        const custom =
+          $("preset").value === "custom";
 
         $("custom").hidden = !custom;
+
         $("custom").disabled = !custom;
 
-        document.querySelector('label[for="custom"]').hidden = !custom;
+        document.querySelector(
+          'label[for="custom"]'
+        ).hidden = !custom;
 
-        if (custom) $("custom").focus();
+        if (custom) {
+          $("custom").focus();
+        }
       };
+
+      // ----------------------------------------
+      // CONTINUE TO PRACTICE
+      // ----------------------------------------
 
       $("setup").onsubmit = event => {
         event.preventDefault();
 
-        digits = Number(new FormData($("setup")).get("digits"));
+        digits = Number(
+          new FormData($("setup")).get("digits")
+        );
 
         goal = Number(
           $("preset").value === "custom"
@@ -749,36 +1255,63 @@
             : $("preset").value
         );
 
+        if (!Number.isSafeInteger(goal) || goal < 1) {
+          $("custom").reportValidity();
+          return;
+        }
+
         $("mode").textContent =
           digits + "-digit practice · " +
-          goal + (goal === 1 ? " problem" : " problems");
+          goal +
+          (goal === 1 ? " problem" : " problems");
 
         $("setup").hidden = true;
+
         $("session").hidden = false;
 
         reset();
+
         $("start").focus();
       };
+
+      // ----------------------------------------
+      // START SESSION
+      // ----------------------------------------
 
       $("start").onclick = () => {
         if (phase !== "ready") return;
 
-        $("status").textContent =
-          "Enter your answer and press Enter or Check.";
+        setStatus(
+          "Enter your answer and press Enter or Check."
+        );
+
+        // Associate the session with the current account.
+
+        if (window.mathHistory) {
+          window.mathHistory.begin();
+        }
 
         nextProblem();
       };
 
+      // ----------------------------------------
+      // PAUSE AND RESUME
+      // ----------------------------------------
+
       $("pause").onclick = () => {
         if (phase === "playing") {
           stopClock();
+
           phase = "paused";
-          $("status").textContent = "Paused";
+
+          setStatus("Paused");
+
         } else if (phase === "paused") {
           phase = "playing";
-          started = performance.now();
-          tick();
-          $("status").textContent = "Resumed";
+
+          startClock();
+
+          setStatus("Resumed");
         }
 
         controls();
@@ -787,6 +1320,10 @@
           $("answer").focus();
         }
       };
+
+      // ----------------------------------------
+      // SUBMIT ANSWER
+      // ----------------------------------------
 
       $("answerForm").onsubmit = event => {
         event.preventDefault();
@@ -795,83 +1332,142 @@
 
         const raw = $("answer").value.trim();
 
-        if (!raw || Number(raw) !== product) {
-          $("status").textContent =
-            raw ? "Try again." : "Enter an answer.";
+        if (!raw) {
+          setStatus("Enter an answer.", "bad");
 
           $("answer").focus();
-          $("answer").select();
+
           return;
         }
 
+        const answer = Number(raw);
+
+        if (
+          !Number.isInteger(answer) ||
+          answer !== product
+        ) {
+          setStatus("Try again.", "bad");
+
+          $("answer").focus();
+
+          $("answer").select();
+
+          return;
+        }
+
+        // Correct answer.
+
         stopClock();
 
-        // A solve exactly at a cutoff belongs to the next interval.
-        // Keep the full measured time and round only for display.
+        // Determine the smallest matching time interval.
+
         const interval = limits.findIndex(seconds => {
           return elapsed < seconds * 1000;
         });
+
+        // Record the exact problem and measured time.
 
         solvedProblems.push({
           a: factorA,
           b: factorB,
           answer: product,
           time: elapsed,
-          interval
+          interval: interval
         });
 
         counts[interval]++;
+
         solved++;
+
         total += elapsed;
+
         last = elapsed;
+
         best = Math.min(best, elapsed);
 
         renderStats();
 
-        $("status").textContent =
-          "Correct in " + duration(last) + ".";
+        setStatus(
+          "Correct in " + duration(last) + ".",
+          "good"
+        );
 
         if (solved === goal) {
-          phase = "finished";
-          controls();
-          $("breakdown").open = true;
-          $("retry").focus();
+          finishSession();
         } else {
           nextProblem();
         }
       };
 
+      // ----------------------------------------
+      // SKIP PROBLEM
+      // ----------------------------------------
+
       $("skip").onclick = () => {
         if (phase !== "playing") return;
 
         cancelAnimationFrame(frame);
+
         skipped++;
 
         renderStats();
 
-        $("status").textContent =
-          "Skipped. The answer was " + product + ".";
+        setStatus(
+          "Skipped. The answer was " +
+          product + "."
+        );
 
         nextProblem();
       };
 
-      $("reset").onclick = $("retry").onclick = () => {
+      // ----------------------------------------
+      // RESET AND RETRY
+      // ----------------------------------------
+
+      $("reset").onclick = () => {
         reset();
+
         $("start").focus();
       };
+
+      $("retry").onclick = () => {
+        reset();
+
+        $("start").focus();
+      };
+
+      // ----------------------------------------
+      // RETURN TO SETUP
+      // ----------------------------------------
 
       $("back").onclick = () => {
         reset();
 
         $("session").hidden = true;
+
         $("setup").hidden = false;
 
-        document.querySelector('input[name="digits"]:checked').focus();
+        document.querySelector(
+          'input[name="digits"]:checked'
+        ).focus();
       };
+
     })();
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- SUPABASE -->
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+  </script>
+
+  <!-- ACCOUNT MANAGEMENT -->
+
   <script src="auth-ui.js" defer></script>
+
+  <!-- SESSION HISTORY -->
+
+  <script src="history.js" defer></script>
+
 </body>
 </html>
