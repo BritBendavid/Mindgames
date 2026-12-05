@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>My Stats · Multiplication Trainer</title>
+
+  <style>
+    :root {
+      --ink: #182d36;
+      --muted: #51666c;
+      --line: #d3dfdc;
+      --teal: #096457;
+      --wash: #e9f4ef;
+      --background: #f4f6f3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font: 16px/1.5 "Inter", system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: auto;
+      padding: 22px 16px 48px;
+    }
+
+    a {
+      color: var(--teal);
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    h1 {
+      font: normal clamp(38px, 6vw, 58px)
+            Georgia, serif;
+      letter-spacing: -.045em;
+      margin: 24px 0;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+
+    h3 {
+      font-size: 18px;
+      margin: 22px 0 8px;
+    }
+
+    section {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: clamp(14px, 3vw, 28px);
+      margin: 16px 0;
+    }
+
+    p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    button,
+    select {
+      background: white;
+      border: 1px solid #abbab6;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    button {
+      color: var(--teal);
+      font-weight: 650;
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    button:hover:enabled,
+    button[aria-pressed="true"] {
+      outline: 2px solid var(--teal);
+      outline-offset: -2px;
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #357cbb;
+      outline-offset: 2px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .scroll {
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      padding: 9px;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    #grid {
+      margin-top: 16px;
+    }
+
+    #grid td {
+      padding: 3px;
+      text-align: center;
+      color: #a0afaa;
+    }
+
+    #grid th {
+      text-align: center;
+      background: white;
+    }
+
+    #grid th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+    }
+
+    #grid button {
+      width: 100%;
+      min-width: 68px;
+      border: 0;
+      color: var(--ink);
+      padding: 10px 6px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    #grid small {
+      display: block;
+      font-weight: 500;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    #detail {
+      border-top: 1px solid var(--line);
+      margin-top: 24px;
+      padding-top: 6px;
+    }
+
+    #chart {
+      display: flex;
+      align-items: end;
+      gap: 6px;
+      height: 160px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      margin: 20px 0;
+    }
+
+    #chart div {
+      flex: 1;
+      min-width: 56px;
+      text-align: center;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #chart i {
+      display: block;
+      background: #147866;
+      border-radius: 5px 5px 0 0;
+      margin: 4px auto 0;
+      max-width: 64px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--teal);
+      font-weight: 650;
+      padding: 10px 0;
+    }
+
+    #sessions button {
+      border: 0;
+      background: transparent;
+      font-size: 14px;
+      padding: 6px;
+    }
+
+    #sessions tr:hover td {
+      background: var(--wash);
+    }
+
+    #answers tr:hover td,
+    #attempts tr:hover td {
+      background: var(--wash);
+    }
+
+    #pages {
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    #pages button {
+      min-width: 42px;
+      font-size: 18px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 16px 12px 36px;
+      }
+
+      section {
+        padding: 16px;
+      }
+
+      th,
+      td {
+        padding: 8px 6px;
+      }
+
+      #grid button {
+        min-width: 60px;
+        padding: 9px 4px;
+      }
+    }
+  </style>
+
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+  </script>
+
+  <script defer src="auth-ui.js"></script>
+  <script defer src="history.js"></script>
+</head>
+
+<body>
+  <main>
+    <a href="multiplication-trainer.html">
+      ← Multiplication Trainer
+    </a>
+
+    <h1>My Stats</h1>
+
+    <p id="message" role="status">
+      Loading sessions…
+    </p>
+
+    <div id="dashboard" hidden>
+
+      <div class="row">
+        <label for="level">Difficulty</label>
+
+        <select id="level"></select>
+
+        <label for="measure">Cell time</label>
+
+        <select id="measure">
+          <option>Average</option>
+          <option>Latest</option>
+          <option>Best</option>
+        </select>
+      </div>
+
+      <!-- MULTIPLICATION TABLE -->
+
+      <section>
+        <h2>Times table</h2>
+
+        <p id="overview"></p>
+
+        <p>
+          Green indicates faster answers and amber indicates
+          slower answers. Select a cell to view its history.
+        </p>
+
+        <div class="row" id="pages"></div>
+
+        <div class="scroll">
+          <table
+            id="grid"
+            aria-label="Solve times by factor"
+          ></table>
+        </div>
+
+        <!-- INDIVIDUAL PROBLEM HISTORY -->
+
+        <div id="detail" hidden>
+          <h3 id="pair"></h3>
+
+          <p id="trend"></p>
+
+          <div id="chart"></div>
+
+          <details>
+            <summary>All attempts, oldest first</summary>
+
+            <div class="scroll">
+              <table id="attempts"></table>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- SESSION HISTORY -->
+
+      <section>
+        <h2>Session history</h2>
+
+        <p>
+          Select a session to review its problems
+          from fastest to slowest.
+        </p>
+
+        <div class="scroll">
+          <table id="sessions"></table>
+        </div>
+
+        <h3 id="title"></h3>
+
+        <div class="scroll">
+          <table id="answers"></table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const fmt = ms => {
+      return (ms / 1000).toFixed(2) + "s";
+    };
+
+    const date = session => {
+      return new Date(
+        session.finished_at
+      ).toLocaleString();
+    };
+
+    const key = (a, b) => a + "," + b;
+
+    const limits = [
+      1, 5, 10, 15, 30, 45,
+      60, 120, 180, 240, 300,
+      600, 900, 1800, 3600
+    ];
+
+    function interval(ms) {
+      const n = limits.find(seconds => {
+        return ms < seconds * 1000;
+      });
+
+      if (!n) return "≥ 60m";
+
+      return "< " + (
+        n < 60 ? n + "s" : n / 60 + "m"
+      );
+    }
+
+    // Calculate statistics for any collection of solves.
+
+    function stats(items) {
+      let total = 0;
+      let best = Infinity;
+
+      for (const item of items) {
+        total += item.time;
+        best = Math.min(best, item.time);
+      }
+
+      return {
+        Average: total / items.length,
+        Latest: items[items.length - 1].time,
+        Best: best,
+        total: total
+      };
+    }
+
+    function row(table, values, header = false) {
+      const tr = table.insertRow();
+
+      for (const value of values) {
+        const cell = document.createElement(
+          header ? "th" : "td"
+        );
+
+        cell.append(value);
+        tr.append(cell);
+      }
+
+      return tr;
+    }
+
+    function button(label, action) {
+      const element = document.createElement("button");
+
+      element.type = "button";
+      element.textContent = label;
+      element.onclick = action;
+
+      return element;
+    }
+
+    let historyData = [];
+    let groups = new Map();
+    let axes = [];
+    let offsets = [0, 0];
+    let selected = null;
+
+    // Display an individual session.
+
+    function showSession(session) {
+      $("title").textContent = date(session);
+
+      $("answers").replaceChildren();
+
+      row(
+        $("answers"),
+        ["Problem", "Interval", "Time"],
+        true
+      );
+
+      const sorted = [...session.solves].sort(
+        (a, b) => a.time - b.time
+      );
+
+      for (const problem of sorted) {
+        row($("answers"), [
+          problem.a + " × " +
+          problem.b + " = " +
+          problem.a * problem.b,
+
+          interval(problem.time),
+
+          fmt(problem.time)
+        ]);
+      }
+    }
+
+    // Display the history of a specific multiplication fact.
+
+    function showPair(a, b) {
+      selected = key(a, b);
+
+      const items = groups.get(selected);
+      const data = stats(items);
+
+      $("detail").hidden = false;
+
+      $("pair").textContent =
+        a + " × " + b + " = " + a * b;
+
+      $("trend").textContent =
+        items.length + " solves · " +
+        "Average " + fmt(data.Average) + " · " +
+        "Best " + fmt(data.Best) + " · " +
+        "Latest " + fmt(data.Latest) +
+        " · Last 20 solves or fewer, oldest first";
+
+      $("attempts").replaceChildren();
+
+      row(
+        $("attempts"),
+        ["Session", "Time"],
+        true
+      );
+
+      for (const problem of items) {
+        row($("attempts"), [
+          date(problem.session),
+          fmt(problem.time)
+        ]);
+      }
+
+      // Chart the most recent 20 attempts.
+
+      const recent = items.slice(-20);
+
+      const max = Math.max(
+        1,
+        ...recent.map(problem => problem.time)
+      );
+
+      $("chart").replaceChildren();
+
+      for (const problem of recent) {
+        const bar = document.createElement("div");
+
+        const fill = document.createElement("i");
+
+        fill.style.height =
+          Math.max(1, 120 * problem.time / max) + "px";
+
+        bar.title = date(problem.session);
+
+        bar.append(fmt(problem.time), fill);
+
+        $("chart").append(bar);
+      }
+
+      $("chart").scrollLeft =
+        $("chart").scrollWidth;
+
+      for (const element of
+        $("grid").querySelectorAll("button")) {
+
+        element.setAttribute(
+          "aria-pressed",
+          String(element.dataset.key === selected)
+        );
+      }
+    }
+
+    // Build the interactive multiplication table.
+
+    function drawGrid() {
+      $("pages").replaceChildren();
+
+      const [rows, columns] = axes.map((axis, i) => {
+        const start = offsets[i];
+
+        const slice = axis.slice(start, start + 9);
+
+        if (axis.length > 9) {
+          const move = amount => {
+            offsets[i] += amount;
+
+            $("detail").hidden = true;
+            selected = null;
+
+            drawGrid();
+          };
+
+          const previous = button(
+            "‹",
+            () => move(-9)
+          );
+
+          const next = button(
+            "›",
+            () => move(9)
+          );
+
+          previous.disabled = start === 0;
+
+          next.disabled =
+            start + 9 >= axis.length;
+
+          const name = i ? "Columns" : "Rows";
+
+          previous.setAttribute(
+            "aria-label",
+            "Previous " + name
+          );
+
+          next.setAttribute(
+            "aria-label",
+            "Next " + name
+          );
+
+          $("pages").append(
+            previous,
+            name + " " +
+            slice[0] + "–" +
+            slice[slice.length - 1],
+            next
+          );
+        }
+
+        return slice;
+      });
+
+      const grid = $("grid");
+
+      grid.replaceChildren();
+
+      row(grid, ["×", ...columns], true);
+
+      const metric = $("measure").value;
+
+      const times = [...groups.values()].map(list => {
+        return stats(list)[metric];
+      });
+
+      const fastest = times.reduce(
+        (a, b) => Math.min(a, b)
+      );
+
+      const slowest = times.reduce(
+        (a, b) => Math.max(a, b)
+      );
+
+      for (const a of rows) {
+        const tr = grid.insertRow();
+
+        const th = document.createElement("th");
+
+        th.textContent = a;
+        tr.append(th);
+
+        for (const b of columns) {
+          const td = tr.insertCell();
+
+          const list = groups.get(key(a, b));
+
+          if (!list) {
+            td.textContent = "—";
+            continue;
+          }
+
+          const time = stats(list)[metric];
+
+          // Color cells relative to the selected difficulty.
+
+          const ratio =
+            (time - fastest) /
+            (slowest - fastest || 1);
+
+          const element = button(
+            a * b,
+            () => showPair(a, b)
+          );
+
+          const label = document.createElement("small");
+
+          label.textContent = fmt(time);
+
+          element.append(label);
+
+          element.dataset.key = key(a, b);
+
+          element.setAttribute(
+            "aria-pressed",
+            String(selected === element.dataset.key)
+          );
+
+          element.setAttribute(
+            "aria-label",
+            a + " × " + b + ", " +
+            metric + " " + fmt(time)
+          );
+
+          element.style.background =
+            "hsl(" + (160 - 125 * ratio) +
+            " 58% 85%)";
+
+          td.append(element);
+        }
+      }
+    }
+
+    // Populate the dashboard for the selected difficulty.
+
+    function render() {
+      const level = Number($("level").value);
+
+      const sessions = historyData.filter(session => {
+        return session.digits === level;
+      });
+
+      groups = new Map();
+
+      selected = null;
+      offsets = [0, 0];
+
+      $("detail").hidden = true;
+      $("title").textContent = "";
+
+      $("answers").replaceChildren();
+      $("sessions").replaceChildren();
+
+      row(
+        $("sessions"),
+        [
+          "Date",
+          "Solved",
+          "Skipped",
+          "Total",
+          "Average",
+          "Best",
+          "Last"
+        ],
+        true
+      );
+
+      let count = 0;
+      let total = 0;
+
+      // Group every individual problem across all sessions.
+
+      for (const session of sessions) {
+        for (const problem of session.solves) {
+          const problemKey = key(
+            problem.a,
+            problem.b
+          );
+
+          if (!groups.has(problemKey)) {
+            groups.set(problemKey, []);
+          }
+
+          groups.get(problemKey).push({
+            ...problem,
+            session: session
+          });
+        }
+
+        const data = stats(session.solves);
+
+        count += session.solves.length;
+        total += data.total;
+      }
+
+      // Display sessions in reverse chronological order.
+
+      for (const session of [...sessions].reverse()) {
+        const data = stats(session.solves);
+
+        row($("sessions"), [
+          button(
+            date(session),
+            () => showSession(session)
+          ),
+
+          session.solves.length,
+          session.skipped,
+          fmt(data.total),
+          fmt(data.Average),
+          fmt(data.Best),
+          fmt(data.Latest)
+        ]);
+      }
+
+      $("overview").textContent =
+        sessions.length + " sessions · " +
+        count + " solves · " +
+        fmt(total / count) + " average";
+
+      // One-digit practice always displays the full 9×9 table.
+      // Larger difficulties use factors encountered in practice.
+
+      axes = ["a", "b"].map(field => {
+        if (level === 1) {
+          return [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        }
+
+        const factors = [...groups.values()].map(list => {
+          return list[0][field];
+        });
+
+        return [...new Set(factors)].sort(
+          (a, b) => a - b
+        );
+      });
+
+      drawGrid();
+    }
+
+    // Load the current user's statistics.
+
+    window.addEventListener(
+      "DOMContentLoaded",
+      async () => {
+        try {
+          const {
+            sessions,
+            warning
+          } = await window.mathHistory.load();
+
+          $("message").textContent = warning;
+
+          if (!sessions.length) {
+            if (!warning.includes("unavailable")) {
+              $("message").append(
+                " Finish a session to see your stats."
+              );
+            }
+
+            return;
+          }
+
+          historyData = sessions;
+
+          const levels = [
+            ...new Set(
+              sessions.map(session => session.digits)
+            )
+          ].sort((a, b) => a - b);
+
+          for (const digits of levels) {
+            $("level").add(
+              new Option(digits + "-digit", digits)
+            );
+          }
+
+          $("level").value =
+            sessions[sessions.length - 1].digits;
+
+          $("level").onchange = render;
+          $("measure").onchange = drawGrid;
+
+          render();
+
+          $("dashboard").hidden = false;
+
+        } catch (error) {
+          $("message").textContent = error.message;
+        }
+      }
+    );
+
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) {
+        location.reload();
+      }
+    });
+  </script>
+</body>
+</html>
